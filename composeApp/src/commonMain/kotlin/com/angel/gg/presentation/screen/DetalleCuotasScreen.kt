@@ -1,5 +1,7 @@
 package com.angel.gg.presentation.screen
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.angel.gg.domain.model.Gasto
-import com.angel.gg.domain.usecase.EditarCuotasUseCase
 import com.angel.gg.domain.usecase.EliminarCuotasUseCase
 import com.angel.gg.presentation.i18n.Strings
 import com.angel.gg.presentation.i18n.tr
@@ -49,13 +50,13 @@ import org.koin.compose.koinInject
 fun DetalleCuotasScreen(
     gastoId  : String,
     onVolver : () -> Unit,
+    onEditar : (String) -> Unit,
     viewModel: DetalleCuotasViewModel = koinInject()
 ) {
     val state   by viewModel.state.collectAsState()
     val snackbar = remember { SnackbarHostState() }
 
-    var mostrarDialogoAlcance   by remember { mutableStateOf(false) }
-    var accionPendiente         by remember { mutableStateOf<String?>(null) } // "editar" o "eliminar"
+    var mostrarDialogoEliminar by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.cargarCronograma(gastoId) }
 
@@ -86,15 +87,11 @@ fun DetalleCuotasScreen(
                 },
                 actions = {
                     IconButton(onClick = {
-                        accionPendiente      = "editar"
-                        mostrarDialogoAlcance = true
+                        state.cuotaSeleccionada?.let { onEditar(it.id) }
                     }) {
                         Icon(AppIcons.Editar, contentDescription = tr("comun.editar"))
                     }
-                    IconButton(onClick = {
-                        accionPendiente      = "eliminar"
-                        mostrarDialogoAlcance = true
-                    }) {
+                    IconButton(onClick = { mostrarDialogoEliminar = true }) {
                         Icon(
                             AppIcons.Eliminar,
                             contentDescription = tr("comun.eliminar"),
@@ -126,6 +123,7 @@ fun DetalleCuotasScreen(
                                 "${formatMonto(cuota.monto)} — ${cuota.labelCuota}",
                                 style = MaterialTheme.typography.bodyLarge
                             )
+                            Text(cuota.fecha, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -141,8 +139,9 @@ fun DetalleCuotasScreen(
 
             items(state.cronograma, key = { it.id }) { cuota ->
                 CuotaItem(
-                    cuota      = cuota,
-                    esActual   = cuota.id == state.cuotaSeleccionada?.id
+                    cuota    = cuota,
+                    esActual = cuota.id == state.cuotaSeleccionada?.id,
+                    onClick  = { viewModel.seleccionarCuota(cuota) }
                 )
             }
 
@@ -150,13 +149,13 @@ fun DetalleCuotasScreen(
         }
     }
 
-    // Diálogo de selección de alcance (Tarjeta 5, CA2)
-    if (mostrarDialogoAlcance) {
+    // Diálogo de selección de alcance para eliminar (Tarjeta 5, CA2)
+    if (mostrarDialogoEliminar) {
         var alcanceSeleccionado by remember { mutableStateOf("SOLO_ESTA") }
 
         AlertDialog(
-            onDismissRequest = { mostrarDialogoAlcance = false },
-            title = { Text(if (accionPendiente == "editar") tr("cuotas.queEditar") else tr("cuotas.queEliminar")) },
+            onDismissRequest = { mostrarDialogoEliminar = false },
+            title = { Text(tr("cuotas.queEliminar")) },
             text = {
                 Column {
                     listOf(
@@ -179,38 +178,30 @@ fun DetalleCuotasScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    mostrarDialogoAlcance = false
-                    val cuota = state.cuotaSeleccionada ?: return@TextButton
-                    if (accionPendiente == "editar") {
-                        val alcance = when (alcanceSeleccionado) {
-                            "FUTURAS"       -> EditarCuotasUseCase.AlcanceEdicion.FUTURAS
-                            "TODA_LA_SERIE" -> EditarCuotasUseCase.AlcanceEdicion.TODA_LA_SERIE
-                            else            -> EditarCuotasUseCase.AlcanceEdicion.SOLO_ESTA
-                        }
-                        viewModel.editar(cuota.monto, cuota.descripcion, cuota.categoriaId, alcance)
-                    } else {
-                        val alcance = when (alcanceSeleccionado) {
-                            "FUTURAS"       -> EliminarCuotasUseCase.AlcanceEliminacion.FUTURAS
-                            "TODA_LA_SERIE" -> EliminarCuotasUseCase.AlcanceEliminacion.TODA_LA_SERIE
-                            else            -> EliminarCuotasUseCase.AlcanceEliminacion.SOLO_ESTA
-                        }
-                        viewModel.eliminar(alcance)
+                    mostrarDialogoEliminar = false
+                    val alcance = when (alcanceSeleccionado) {
+                        "FUTURAS"       -> EliminarCuotasUseCase.AlcanceEliminacion.FUTURAS
+                        "TODA_LA_SERIE" -> EliminarCuotasUseCase.AlcanceEliminacion.TODA_LA_SERIE
+                        else            -> EliminarCuotasUseCase.AlcanceEliminacion.SOLO_ESTA
                     }
+                    viewModel.eliminar(alcance)
                 }) { Text(tr("comun.confirmar")) }
             },
             dismissButton = {
-                TextButton(onClick = { mostrarDialogoAlcance = false }) { Text(tr("comun.cancelar")) }
+                TextButton(onClick = { mostrarDialogoEliminar = false }) { Text(tr("comun.cancelar")) }
             }
         )
     }
 }
 
 @Composable
-private fun CuotaItem(cuota: Gasto, esActual: Boolean) {
+private fun CuotaItem(cuota: Gasto, esActual: Boolean, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .clickable(onClick = onClick),
+        border = if (esActual) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
         colors   = CardDefaults.cardColors(
             containerColor = if (esActual)
                 MaterialTheme.colorScheme.secondaryContainer

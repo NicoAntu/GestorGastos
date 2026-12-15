@@ -15,6 +15,7 @@ Aplicación de gestión de gastos personales mes a mes
 - **Importar desde Excel**: lee archivos `.xlsx` (generados por la app o por Excel/LibreOffice) y los carga como gastos e ingresos:
   - Un gasto se identifica por tener un **monto mayor a 0**.
   - Si falta descripción, categoría o fecha, se completan con valores por defecto (`-`, `-`, primer día del mes actual); la categoría `-` se crea automáticamente si no existe.
+  - Los gastos en cuotas conservan su número (`Cuota X/Y`) y se agrupan nuevamente en su serie.
 - **Multidioma**: interfaz en español, inglés y francés.
 - **Tema**: interfaz moderna con Material 3 y tema oscuro.
 

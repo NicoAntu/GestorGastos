@@ -1,5 +1,8 @@
 package com.angel.gg.export
 
+import com.angel.gg.domain.model.ExportarContenido
+import com.angel.gg.domain.model.Gasto
+import com.angel.gg.domain.model.HojaExcel
 import com.angel.gg.domain.model.ResultadoImportacion
 import java.time.LocalDate
 import kotlin.test.Test
@@ -105,7 +108,25 @@ class ImportarXlsxTest {
         val cuota = r.datos.filas[1]
         assertTrue(cuota.esCuota)
         assertEquals("Depto & Internet", cuota.descripcion)
+        assertEquals(1, cuota.cuotaActual)
+        assertEquals(6, cuota.cuotaTotal)
         assertEquals(oct2026, r.datos.filas[2].fecha)
+    }
+
+    @Test
+    fun lectura_parseaNumeroYTotalDeCuota() {
+        val libro = construirLibroConRowsXML(
+            "<row r=\"2\"><c r=\"A2\" s=\"1\" t=\"n\"><v>50.0</v></c>" +
+                "<c r=\"B2\" s=\"1\" t=\"s\"><v>0</v></c><c r=\"C2\" s=\"3\" t=\"s\"><v>1</v></c>" +
+                "<c r=\"D2\" s=\"4\" t=\"n\"><v>${serialDe(sep2026)}</v></c>" +
+                "<c r=\"E2\" s=\"3\" t=\"s\"><v>2</v></c></row>",
+            sharedTextos = listOf("TV", "Hogar", "Cuota 2/6")
+        )
+        val r = assertIs<ImportarXlsx.ResultadoLectura.Ok>(ImportarXlsx.leer(libro))
+        val fila = r.datos.filas.single()
+        assertTrue(fila.esCuota)
+        assertEquals(2, fila.cuotaActual)
+        assertEquals(6, fila.cuotaTotal)
     }
 
     @Test
@@ -263,6 +284,52 @@ class ImportarXlsxTest {
         assertEquals(1, r.datos.filas.size)
         assertEquals(85.5, r.datos.filas[0].monto)
         assertEquals(LocalDate.now().withDayOfMonth(1), r.datos.filas[0].fecha)
+    }
+
+    @Test
+    fun roundTripDeUnaSerieExportadaConservaLosDatosDeCuota() {
+        val serie = listOf(
+            Gasto(
+                id = "a", monto = 100.0, descripcion = "TV", categoriaId = "c1",
+                categoriaNombre = "Hogar", categoriaColor = "#4F46E5", categoriaIcono = "",
+                fecha = "2026-09-10", anio = 2026, mes = 9,
+                cuotaActual = 1, cuotaTotal = 3, idPadre = "serie-1"
+            ),
+            Gasto(
+                id = "b", monto = 100.0, descripcion = "TV", categoriaId = "c1",
+                categoriaNombre = "Hogar", categoriaColor = "#4F46E5", categoriaIcono = "",
+                fecha = "2026-10-10", anio = 2026, mes = 10,
+                cuotaActual = 2, cuotaTotal = 3, idPadre = "serie-1"
+            ),
+            Gasto(
+                id = "c", monto = 100.0, descripcion = "TV", categoriaId = "c1",
+                categoriaNombre = "Hogar", categoriaColor = "#4F46E5", categoriaIcono = "",
+                fecha = "2026-11-10", anio = 2026, mes = 11,
+                cuotaActual = 3, cuotaTotal = 3, idPadre = "serie-1"
+            )
+        )
+        val contenido = ExportarContenido(
+            nombreArchivo = "gastos.xlsx",
+            hojas = listOf(
+                HojaExcel("Sep 2026", listOf(serie[0]), 0.0),
+                HojaExcel("Oct 2026", listOf(serie[1]), 0.0),
+                HojaExcel("Nov 2026", listOf(serie[2]), 0.0)
+            )
+        )
+
+        val r = assertIs<ImportarXlsx.ResultadoLectura.Ok>(
+            ImportarXlsx.leer(XlsxGenerador.generar(contenido))
+        )
+
+        assertEquals(3, r.datos.filas.size)
+        assertTrue(r.datos.filas.all { it.esCuota })
+        assertEquals(listOf(1, 2, 3), r.datos.filas.map { it.cuotaActual })
+        assertEquals(listOf(3, 3, 3), r.datos.filas.map { it.cuotaTotal })
+        // Las fechas de cada cuota deben conservar el día original, no caer al 01.
+        assertEquals(
+            listOf(LocalDate.of(2026, 9, 10), LocalDate.of(2026, 10, 10), LocalDate.of(2026, 11, 10)),
+            r.datos.filas.map { it.fecha }
+        )
     }
 
     @Test

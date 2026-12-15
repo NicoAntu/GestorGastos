@@ -41,6 +41,7 @@ fun HomeScreen(
     onNavegarBuscador         : () -> Unit,
     onNavegarEstadisticas     : () -> Unit,
     onNavegarCategoriaDetalle : () -> Unit,
+    onNavegarCategoriaGastos  : (String) -> Unit,
     onNavegarAjustes          : () -> Unit,
     onVerDetalleCuotas        : (String) -> Unit,
     onEditarGasto             : (String) -> Unit,
@@ -168,6 +169,7 @@ fun HomeScreen(
                     onEditarIngreso     = { mostrarDialogoIngreso = true },
                     onVerTodosGastos    = { homeViewModel.setTab(1) },
                     onVerTodasCats      = onNavegarCategoriaDetalle,
+                    onCategoriaClick    = onNavegarCategoriaGastos,
                     onVerDetallesCuotas = onNavegarEstadisticas
                 )
                 1 -> GastosTab(
@@ -248,6 +250,7 @@ private fun DashboardTab(
     onEditarIngreso     : () -> Unit,
     onVerTodosGastos    : () -> Unit,
     onVerTodasCats      : () -> Unit,
+    onCategoriaClick    : (String) -> Unit,
     onVerDetallesCuotas : () -> Unit
 ) {
     val ingreso      = homeState.ingresoMensual?.monto ?: 0.0
@@ -304,10 +307,11 @@ private fun DashboardTab(
         if (homeState.gastos.isNotEmpty()) {
             item {
                 CategoriaBreakdown(
-                    gastos     = homeState.gastos,
-                    categorias = categorias,
-                    total      = totalGastado,
-                    onVerTodas = onVerTodasCats
+                    gastos          = homeState.gastos,
+                    categorias      = categorias,
+                    total           = totalGastado,
+                    onVerTodas      = onVerTodasCats,
+                    onCategoriaClick = onCategoriaClick
                 )
             }
         }
@@ -417,10 +421,11 @@ private fun MiniStatCard(
 
 @Composable
 private fun CategoriaBreakdown(
-    gastos    : List<Gasto>,
-    categorias: List<Categoria>,
-    total     : Double,
-    onVerTodas: () -> Unit
+    gastos          : List<Gasto>,
+    categorias      : List<Categoria>,
+    total           : Double,
+    onVerTodas      : () -> Unit,
+    onCategoriaClick: (String) -> Unit
 ) {
     val gastosPorCat = gastos.groupBy { it.categoriaId }
         .mapValues { (_, gs) -> gs.sumOf { it.monto } }
@@ -438,8 +443,16 @@ private fun CategoriaBreakdown(
                 val nombre = cat?.nombre ?: gastos.find { it.categoriaId == catId }?.categoriaNombre ?: tr("home.sinCategoria")
                 val color  = parsearColor(cat?.color) ?: CATEGORY_COLORS[idx % CATEGORY_COLORS.size]
                 val pct    = if (total > 0) (monto / total).toFloat() else 0f
-                Column {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCategoriaClick(catId) }
+                ) {
+                    Row(
+                        modifier              = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment     = Alignment.CenterVertically
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
                                 Text(nombre.take(1).uppercase(), color = color, fontWeight = FontWeight.Bold, fontSize = 13.sp)

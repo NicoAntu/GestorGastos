@@ -9,6 +9,7 @@ object EsStrings {
         "comun.eliminar"        to "Eliminar",
         "comun.editar"          to "Editar",
         "comun.confirmar"       to "Confirmar",
+        "comun.aceptar"         to "Aceptar",
 
         // Mensajes de ViewModels
         "vm.errMontoValido"     to "Ingresá un monto válido",
@@ -22,6 +23,7 @@ object EsStrings {
         "vm.errCuotaNoEncontrada" to "No se encontró la cuota",
         "vm.errNoEsCuota"       to "Este gasto no es una cuota",
         "vm.errEditar"          to "Error al editar: {0}",
+        "vm.errFecha"           to "La fecha no es válida",
         "vm.errResumen"         to "No se pudo cargar el resumen",
         "vm.errIngresoNegativo" to "El monto no puede ser negativo",
         "vm.ingresoGuardado"    to "Ingreso guardado correctamente",
@@ -67,10 +69,21 @@ object EsStrings {
         "home.editarIngreso"    to "Editar ingreso",
 
         // Buscador
+        "buscador.titulo"       to "Buscar gastos",
         "buscador.placeholder"  to "Buscar gastos...",
         "buscador.limpiar"      to "Limpiar",
         "buscador.empezar"      to "Escribí para buscar en todos tus gastos",
         "buscador.sinResultados" to "Sin resultados para \"{0}\"",
+        "buscador.modoTexto"    to "Texto",
+        "buscador.modoFecha"    to "Fecha",
+        "buscador.tipoDesde"    to "Desde",
+        "buscador.tipoHasta"    to "Hasta",
+        "buscador.tipoEntre"    to "Entre fechas",
+        "buscador.desde"        to "Desde",
+        "buscador.hasta"        to "Hasta",
+        "buscador.sinResultadosFecha" to "No hay gastos en ese rango de fechas",
+        "buscador.rangoInvalido" to "La fecha inicial no puede ser mayor que la final",
+        "buscador.empezarFecha" to "Seleccioná una fecha para buscar",
 
         // Estadísticas
         "est.gastosPorCategorias" to "Gastos por Categorías",

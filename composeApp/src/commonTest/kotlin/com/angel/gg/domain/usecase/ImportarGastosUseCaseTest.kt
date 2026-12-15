@@ -105,6 +105,64 @@ class ImportarGastosUseCaseTest {
         assertEquals(2, r.resumen.categoriasCreadas)
         assertEquals(0, r.resumen.ingresosRestaurados)
         assertEquals(2, caso.gastos.datos.size)
+        assertTrue(caso.gastos.datos.none { it.esCuota })
+    }
+
+    @Test
+    fun importaCuotasConservandoSerieYNumeracion() {
+        val useCase = caso.useCase
+        val datos = ResultadoImportacion(
+            filas = listOf(
+                FilaImportada(100.0, "TV", "Hogar", LocalDate.of(2026, 9, 10), esCuota = true, cuotaActual = 1, cuotaTotal = 3),
+                FilaImportada(100.0, "TV", "Hogar", LocalDate.of(2026, 10, 10), esCuota = true, cuotaActual = 2, cuotaTotal = 3),
+                FilaImportada(100.0, "TV", "Hogar", LocalDate.of(2026, 11, 10), esCuota = true, cuotaActual = 3, cuotaTotal = 3)
+            ),
+            ingresosPorMes = emptyList()
+        )
+        val r = assertIs<ImportacionResultado.Exito>(runBlocking { useCase(datos) })
+
+        assertEquals(3, r.resumen.nuevos)
+        val importados = caso.gastos.datos
+        assertTrue(importados.all { it.esCuota })
+        assertEquals(listOf(1, 2, 3), importados.map { it.cuotaActual })
+        assertEquals(3, importados.map { it.cuotaTotal }.distinct().single())
+        assertEquals(1, importados.map { it.idPadre }.distinct().size)
+        assertTrue(importados.all { it.idPadre != null })
+    }
+
+    @Test
+    fun cuotasDeSeriesDistintasNoSeMezclan() {
+        val useCase = caso.useCase
+        val datos = ResultadoImportacion(
+            filas = listOf(
+                FilaImportada(50.0, "TV", "Hogar", LocalDate.of(2026, 1, 15), esCuota = true, cuotaActual = 1, cuotaTotal = 2),
+                FilaImportada(50.0, "TV", "Hogar", LocalDate.of(2026, 2, 15), esCuota = true, cuotaActual = 2, cuotaTotal = 2),
+                FilaImportada(50.0, "TV", "Hogar", LocalDate.of(2026, 6, 15), esCuota = true, cuotaActual = 1, cuotaTotal = 2),
+                FilaImportada(50.0, "TV", "Hogar", LocalDate.of(2026, 7, 15), esCuota = true, cuotaActual = 2, cuotaTotal = 2)
+            ),
+            ingresosPorMes = emptyList()
+        )
+        assertIs<ImportacionResultado.Exito>(runBlocking { useCase(datos) })
+
+        assertEquals(2, caso.gastos.datos.map { it.idPadre }.distinct().size)
+    }
+
+    @Test
+    fun cuotaParcialConservaSuNumeracion() {
+        val useCase = caso.useCase
+        val datos = ResultadoImportacion(
+            filas = listOf(
+                FilaImportada(75.0, "Heladera", "Hogar", LocalDate.of(2026, 10, 5), esCuota = true, cuotaActual = 2, cuotaTotal = 6)
+            ),
+            ingresosPorMes = emptyList()
+        )
+        assertIs<ImportacionResultado.Exito>(runBlocking { useCase(datos) })
+
+        val gasto = caso.gastos.datos.single()
+        assertTrue(gasto.esCuota)
+        assertEquals(2, gasto.cuotaActual)
+        assertEquals(6, gasto.cuotaTotal)
+        assertTrue(gasto.idPadre != null)
     }
 
     @Test

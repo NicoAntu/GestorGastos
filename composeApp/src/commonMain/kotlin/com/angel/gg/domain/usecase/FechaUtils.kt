@@ -1,9 +1,17 @@
 package com.angel.gg.domain.usecase
 
 import java.time.LocalDate
+import java.time.YearMonth
 
 // Devuelve la fecha de hoy como String en formato "YYYY-MM-DD"
 fun obtenerFechaHoy(): String = LocalDate.now().toString()
+
+// Fecha inicial sugerida para registrar un gasto en un mes: conserva el día de hoy
+// (ajustado al último día del mes cuando ese día no existe), en vez de usar siempre el 01.
+fun fechaInicialDelMes(anio: Int, mes: Int, hoy: LocalDate = LocalDate.now()): String {
+    val dia = hoy.dayOfMonth.coerceAtMost(YearMonth.of(anio, mes).lengthOfMonth())
+    return LocalDate.of(anio, mes, dia).toString()
+}
 
 // Extrae año y mes de un String "YYYY-MM-DD"
 fun parsearFecha(fecha: String): Pair<Int, Int> {

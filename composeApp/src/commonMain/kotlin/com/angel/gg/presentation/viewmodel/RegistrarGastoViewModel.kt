@@ -6,6 +6,7 @@ import com.angel.gg.domain.model.Categoria
 import com.angel.gg.domain.repository.CategoriaRepository
 import com.angel.gg.domain.usecase.GenerarCuotasUseCase
 import com.angel.gg.domain.usecase.RegistrarGastoUseCase
+import com.angel.gg.domain.usecase.fechaInicialDelMes
 import com.angel.gg.presentation.i18n.Strings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -124,9 +125,7 @@ class RegistrarGastoViewModel(
 
     fun inicializarFecha(anio: Int, mes: Int) {
         if (_state.value.fecha.isBlank()) {
-            _state.value = _state.value.copy(
-                fecha = "$anio-${mes.toString().padStart(2, '0')}-01"
-            )
+            _state.value = _state.value.copy(fecha = fechaInicialDelMes(anio, mes))
         }
     }
 

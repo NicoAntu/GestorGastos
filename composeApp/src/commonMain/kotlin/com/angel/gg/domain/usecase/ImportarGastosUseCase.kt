@@ -1,6 +1,7 @@
 package com.angel.gg.domain.usecase
 
 import com.angel.gg.domain.model.Categoria
+import com.angel.gg.domain.model.FilaImportada
 import com.angel.gg.domain.model.Gasto
 import com.angel.gg.domain.model.IngresoMensual
 import com.angel.gg.domain.model.ImportacionResultado
@@ -31,6 +32,30 @@ class ImportarGastosUseCase(
         }
     }
 
+    // Identifica una serie de cuotas dentro del archivo. No hay un id de serie en el
+    // xlsx, así que se reconstruye por descripción + categoría + total de cuotas y el
+    // mes en que debería haber empezado la serie (fecha - (cuotaActual - 1) meses).
+    private data class SerieKey(
+        val descripcion: String,
+        val categoriaNombre: String,
+        val cuotaTotal: Int,
+        val inicioAnioMes: Int
+    )
+
+    private fun claveSerie(fila: FilaImportada): SerieKey? {
+        if (!fila.esCuota) return null
+        val actual = fila.cuotaActual ?: return null
+        val total = fila.cuotaTotal ?: return null
+        if (actual < 1 || total < 2 || actual > total) return null
+        val inicio = fila.fecha.minusMonths((actual - 1).toLong())
+        return SerieKey(
+            descripcion = fila.descripcion.trim().lowercase(),
+            categoriaNombre = fila.categoriaNombre.trim().lowercase(),
+            cuotaTotal = total,
+            inicioAnioMes = inicio.year * 100 + inicio.monthValue
+        )
+    }
+
     suspend operator fun invoke(datos: ResultadoImportacion): ImportacionResultado {
         if (datos.filas.isEmpty()) return ImportacionResultado.SinGastos
 
@@ -58,6 +83,7 @@ class ImportarGastosUseCase(
 
         var nuevos = 0
         var omitidos = 0
+        val idPadrePorSerie = HashMap<SerieKey, String>()
         for (fila in datos.filas) {
             val clave = DedupKey.deFila(fila.monto, fila.descripcion, fila.categoriaNombre, fila.fecha.toString())
             if (clave in existentes) {
@@ -65,6 +91,9 @@ class ImportarGastosUseCase(
                 continue
             }
             val categoria = resolver(fila.categoriaNombre)
+            val idPadre = claveSerie(fila)?.let { serie ->
+                idPadrePorSerie.getOrPut(serie) { generarId() }
+            }
             gastoRepository.insertar(
                 Gasto(
                     id = generarId(),
@@ -76,7 +105,10 @@ class ImportarGastosUseCase(
                     categoriaIcono = categoria.icono,
                     fecha = fila.fecha.toString(),
                     anio = fila.fecha.year,
-                    mes = fila.fecha.monthValue
+                    mes = fila.fecha.monthValue,
+                    cuotaActual = if (idPadre != null) fila.cuotaActual else null,
+                    cuotaTotal = if (idPadre != null) fila.cuotaTotal else null,
+                    idPadre = idPadre
                 )
             )
             existentes.add(clave)

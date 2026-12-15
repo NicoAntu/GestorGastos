@@ -122,13 +122,17 @@ object ImportarXlsx {
                         else v.toDoubleOrNull()?.let { BASE_EXCEL.plusDays(it.toLong()) }
                             ?: runCatching { LocalDate.parse(v) }.getOrNull()
                     } ?: LocalDate.now().withDayOfMonth(1)
+                    val cuotaTexto = textoCelda(bloque, "E$r", shared)
+                    val (cuotaActual, cuotaTotal) = parsearCuota(cuotaTexto)
                     filas.add(
                         FilaImportada(
                             monto = monto,
                             descripcion = descIdx?.let { shared.getOrNull(it) }?.takeIf { it.isNotBlank() } ?: "-",
                             categoriaNombre = catIdx?.let { shared.getOrNull(it) }?.takeIf { it.isNotBlank() } ?: "-",
                             fecha = fecha,
-                            esCuota = valorCelda(bloque, "E$r") != null
+                            esCuota = cuotaTexto != null,
+                            cuotaActual = cuotaActual,
+                            cuotaTotal = cuotaTotal
                         )
                     )
                 }
@@ -148,6 +152,35 @@ object ImportarXlsx {
     private fun mesDe(filas: List<FilaImportada>): Pair<Int?, Int?> {
         if (filas.isEmpty()) return null to null
         return filas.first().fecha.year to filas.first().fecha.monthValue
+    }
+
+    // El export escribe textos como "Cuota 2/6"; tolera espacios extra.
+    private val CUOTA_REGEX = Regex("""(\d+)\s*/\s*(\d+)""")
+
+    private fun parsearCuota(texto: String?): Pair<Int?, Int?> {
+        if (texto.isNullOrBlank()) return null to null
+        val match = CUOTA_REGEX.find(texto) ?: return null to null
+        val actual = match.groupValues[1].toIntOrNull() ?: return null to null
+        val total = match.groupValues[2].toIntOrNull() ?: return null to null
+        return if (actual >= 1 && total >= 2 && actual <= total) actual to total else null to null
+    }
+
+    // Lee una celda de texto resolviendo shared strings, texto inline o texto literal.
+    private fun textoCelda(bloque: String, ref: String, shared: List<String>): String? {
+        val ini = bloque.indexOf("<c r=\"$ref\"")
+        if (ini == -1) return null
+        val finTag = bloque.indexOf('>', ini)
+        if (finTag == -1 || bloque.getOrNull(finTag - 1) == '/') return null
+        val etiqueta = bloque.substring(ini, finTag + 1)
+        if (etiqueta.contains("t=\"inlineStr\"")) {
+            val iniT = bloque.indexOf("<t>", finTag)
+            if (iniT == -1) return null
+            val finT = bloque.indexOf("</t>", iniT)
+            if (finT == -1) return null
+            return bloque.substring(iniT + 3, finT).unescapa()
+        }
+        val valor = valorCelda(bloque, ref) ?: return null
+        return if (etiqueta.contains("t=\"s\"")) valor.toIntOrNull()?.let { shared.getOrNull(it) } else valor
     }
 
     private fun valorCelda(bloque: String, ref: String): String? {

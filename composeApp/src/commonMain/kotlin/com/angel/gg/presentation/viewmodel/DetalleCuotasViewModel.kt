@@ -32,13 +32,15 @@ class DetalleCuotasViewModel(
     // Cargar cronograma al abrir la subpantalla (Tarjeta 5, CA1)
     fun cargarCronograma(gastoId: String) {
         viewModelScope.launch {
+            val seleccionPrevia = _state.value.cuotaSeleccionada?.id
             _state.value = _state.value.copy(cargando = true)
 
             when (val r = obtenerCronogramaUseCase(gastoId)) {
                 is ObtenerCronogramaCuotasUseCase.Resultado.Exito -> {
                     _state.value = _state.value.copy(
                         cronograma       = r.cronograma,
-                        cuotaSeleccionada = r.cuotaActual,
+                        cuotaSeleccionada = r.cronograma.find { it.id == seleccionPrevia }
+                            ?: r.cuotaActual,
                         cargando         = false
                     )
                 }
@@ -50,6 +52,11 @@ class DetalleCuotasViewModel(
                 }
             }
         }
+    }
+
+    // Permitir elegir otra cuota del cronograma para editarla/eliminarla (Tarjeta 5, CA1)
+    fun seleccionarCuota(cuota: Gasto) {
+        _state.value = _state.value.copy(cuotaSeleccionada = cuota)
     }
 
     // Edición con alcance (Tarjeta 5, CA2)
@@ -122,5 +129,6 @@ class DetalleCuotasViewModel(
         EditarCuotasUseCase.Error.CategoriaInexistente -> Strings.t("vm.errCategoria")
         EditarCuotasUseCase.Error.GastoNoEncontrado    -> Strings.t("vm.errCuotaNoEncontrada")
         EditarCuotasUseCase.Error.NoEsUnaCuota         -> Strings.t("vm.errNoEsCuota")
+        EditarCuotasUseCase.Error.FechaInvalida        -> Strings.t("vm.errFecha")
     }
 }

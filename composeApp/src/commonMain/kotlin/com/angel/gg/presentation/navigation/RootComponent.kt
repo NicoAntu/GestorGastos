@@ -30,7 +30,8 @@ class RootComponent(
         @Serializable data class RegistrarGasto(val anio: Int, val mes: Int) : Config()
         @Serializable data object Buscador         : Config()
         @Serializable data object Estadisticas     : Config()
-        @Serializable data object CategoriaDetalle : Config()
+        @Serializable data class  CategoriaDetalle(val anio: Int, val mes: Int) : Config()
+        @Serializable data class  CategoriaGastos(val anio: Int, val mes: Int, val categoriaId: String) : Config()
         @Serializable data object MisCategorias    : Config()
         @Serializable data object Ajustes          : Config()
         @Serializable data class  DetalleCuotas(val gastoId: String) : Config()
@@ -43,7 +44,8 @@ class RootComponent(
         data class RegistrarGasto(val anio: Int, val mes: Int) : Child()
         data object Buscador         : Child()
         data object Estadisticas     : Child()
-        data object CategoriaDetalle : Child()
+        data class  CategoriaDetalle(val anio: Int, val mes: Int) : Child()
+        data class  CategoriaGastos(val anio: Int, val mes: Int, val categoriaId: String) : Child()
         data object MisCategorias    : Child()
         data object Ajustes          : Child()
         data class  DetalleCuotas(val gastoId: String) : Child()
@@ -57,7 +59,8 @@ class RootComponent(
             is Config.RegistrarGasto -> Child.RegistrarGasto(config.anio, config.mes)
             Config.Buscador         -> Child.Buscador
             Config.Estadisticas     -> Child.Estadisticas
-            Config.CategoriaDetalle -> Child.CategoriaDetalle
+            is Config.CategoriaDetalle -> Child.CategoriaDetalle(config.anio, config.mes)
+            is Config.CategoriaGastos  -> Child.CategoriaGastos(config.anio, config.mes, config.categoriaId)
             Config.MisCategorias    -> Child.MisCategorias
             Config.Ajustes          -> Child.Ajustes
             is Config.DetalleCuotas -> Child.DetalleCuotas(config.gastoId)

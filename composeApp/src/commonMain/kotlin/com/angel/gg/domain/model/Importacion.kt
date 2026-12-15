@@ -7,7 +7,9 @@ data class FilaImportada(
     val descripcion: String,
     val categoriaNombre: String,
     val fecha: LocalDate,
-    val esCuota: Boolean
+    val esCuota: Boolean,
+    val cuotaActual: Int? = null,
+    val cuotaTotal: Int? = null
 )
 
 data class ResultadoImportacion(

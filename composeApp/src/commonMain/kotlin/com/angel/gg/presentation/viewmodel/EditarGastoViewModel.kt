@@ -6,6 +6,7 @@ import com.angel.gg.domain.model.Categoria
 import com.angel.gg.domain.repository.CategoriaRepository
 import com.angel.gg.domain.repository.GastoRepository
 import com.angel.gg.domain.usecase.EditarCuotasUseCase
+import com.angel.gg.domain.usecase.parsearFecha
 import com.angel.gg.presentation.i18n.Strings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,6 +90,7 @@ class EditarGastoViewModel(
                     monto       = monto,
                     descripcion = s.descripcion,
                     categoriaId = s.categoriaId,
+                    fecha       = s.fecha,
                     alcance     = alcance
                 )) {
                     is EditarCuotasUseCase.Resultado.Exito ->
@@ -98,12 +100,15 @@ class EditarGastoViewModel(
                 }
             } else {
                 val gasto = gastoRepository.obtenerPorId(gastoId) ?: return@launch
+                val (anio, mes) = parsearFecha(s.fecha)
                 gastoRepository.actualizarUno(
                     gasto.copy(
                         monto       = monto,
                         descripcion = s.descripcion,
                         categoriaId = s.categoriaId,
-                        fecha       = s.fecha
+                        fecha       = s.fecha,
+                        anio        = anio,
+                        mes         = mes
                     )
                 )
                 _state.update { it.copy(guardadoExitoso = true) }

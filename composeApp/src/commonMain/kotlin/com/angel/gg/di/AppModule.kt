@@ -10,6 +10,7 @@ import com.angel.gg.db.GastosDatabase
 import com.angel.gg.domain.repository.CategoriaRepository
 import com.angel.gg.domain.repository.GastoRepository
 import com.angel.gg.domain.repository.IngresoMensualRepository
+import com.angel.gg.domain.usecase.BuscarGastosPorFechaUseCase
 import com.angel.gg.domain.usecase.BuscarGastosUseCase
 import com.angel.gg.domain.usecase.EditarCuotasUseCase
 import com.angel.gg.domain.usecase.EliminarCuotasUseCase
@@ -31,6 +32,7 @@ import com.angel.gg.presentation.viewmodel.DetalleCuotasViewModel
 import com.angel.gg.presentation.viewmodel.EditarGastoViewModel
 import com.angel.gg.presentation.viewmodel.EstadisticasViewModel
 import com.angel.gg.presentation.viewmodel.ExportarViewModel
+import com.angel.gg.presentation.viewmodel.GastosCategoriaViewModel
 import com.angel.gg.presentation.viewmodel.HomeViewModel
 import com.angel.gg.presentation.viewmodel.ImportarViewModel
 import com.angel.gg.presentation.viewmodel.RegistrarGastoViewModel
@@ -117,6 +119,12 @@ val domainModule = module {
     }
 
     factory {
+        BuscarGastosPorFechaUseCase(
+            gastoRepository = get()
+        )
+    }
+
+    factory {
         GestionarCategoriaUseCase(
             categoriaRepository = get(),
             gastoRepository     = get()
@@ -189,8 +197,16 @@ val viewModelModule = module {
     }
 
     factory {
+        GastosCategoriaViewModel(
+            gastoRepository     = get(),
+            categoriaRepository = get()
+        )
+    }
+
+    factory {
         BuscadorViewModel(
-            buscarGastosUseCase = get()
+            buscarGastosUseCase = get(),
+            buscarPorFechaUseCase = get()
         )
     }
 

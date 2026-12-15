@@ -139,7 +139,7 @@ fun ExportarDialog(
                         if (campo == true) desde = fecha else hasta = fecha
                     }
                     editarCampo = null
-                }) { Text("OK", color = AppTheme.Indigo) }
+                }) { Text(tr("comun.aceptar"), color = AppTheme.Indigo) }
             },
             dismissButton = {
                 TextButton(onClick = { editarCampo = null }) {

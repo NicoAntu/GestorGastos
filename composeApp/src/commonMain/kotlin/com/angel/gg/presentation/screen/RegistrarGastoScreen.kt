@@ -247,7 +247,7 @@ fun RegistrarGastoScreen(
                                 viewModel.onFechaSeleccionada(fecha.toString())
                             }
                             mostrarDatePicker = false
-                        }) { Text("OK", color = AppTheme.Indigo) }
+                        }) { Text(tr("comun.aceptar"), color = AppTheme.Indigo) }
                     },
                     dismissButton = {
                         TextButton(onClick = { mostrarDatePicker = false }) { Text(tr("comun.cancelar"), color = AppTheme.TextMuted) }

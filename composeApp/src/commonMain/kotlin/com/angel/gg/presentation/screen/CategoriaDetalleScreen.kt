@@ -19,19 +19,20 @@ import com.angel.gg.presentation.i18n.Strings
 import com.angel.gg.presentation.i18n.tr
 import com.angel.gg.presentation.viewmodel.DashboardViewModel
 import org.koin.compose.koinInject
-import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoriaDetalleScreen(
-    onVolver : () -> Unit,
-    viewModel: DashboardViewModel = koinInject()
+    anio             : Int,
+    mes              : Int,
+    onVolver         : () -> Unit,
+    onCategoriaClick : (String) -> Unit,
+    viewModel        : DashboardViewModel = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
-    val hoy    = LocalDate.now()
 
-    LaunchedEffect(Unit) {
-        viewModel.cargarResumen(hoy.year, hoy.monthValue)
+    LaunchedEffect(anio, mes) {
+        viewModel.cargarResumen(anio, mes)
     }
 
     Scaffold(
@@ -42,7 +43,7 @@ fun CategoriaDetalleScreen(
                     Column {
                         Text(tr("categorias.titulo"), color = AppTheme.TextPrimary, fontWeight = FontWeight.Bold)
                         Text(
-                            "${Strings.mes(hoy.monthValue)} ${hoy.year}",
+                            "${Strings.mes(mes)} $anio",
                             color    = AppTheme.TextMuted,
                             fontSize = 12.sp
                         )
@@ -114,6 +115,7 @@ fun CategoriaDetalleScreen(
                     val color = parsearColor(gc.categoriaColor) ?: AppTheme.Blue
 
                     Card(
+                        onClick  = { onCategoriaClick(gc.categoriaId) },
                         colors   = CardDefaults.cardColors(containerColor = AppTheme.CardDark),
                         shape    = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()

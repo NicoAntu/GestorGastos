@@ -15,6 +15,7 @@ import com.angel.gg.presentation.navigation.RootComponent
 import com.angel.gg.presentation.screen.*
 import com.angel.gg.presentation.viewmodel.HomeViewModel
 import org.koin.compose.koinInject
+import java.time.LocalDate
 
 private val DarkColorScheme = darkColorScheme(
     primary          = AppTheme.Indigo,
@@ -48,7 +49,20 @@ fun App(root: RootComponent) {
                         onNavegarRegistrar  = { root.navegarA(RootComponent.Config.RegistrarGasto(homeViewModel.state.value.anioActual, homeViewModel.state.value.mesActual))   },
                         onNavegarBuscador   = { root.navegarA(RootComponent.Config.Buscador)         },
                         onNavegarEstadisticas = { root.navegarA(RootComponent.Config.Estadisticas)   },
-                        onNavegarCategoriaDetalle = { root.navegarA(RootComponent.Config.CategoriaDetalle) },
+                        onNavegarCategoriaDetalle = {
+                            val s = homeViewModel.state.value
+                            root.navegarA(RootComponent.Config.CategoriaDetalle(s.anioActual, s.mesActual))
+                        },
+                        onNavegarCategoriaGastos = { categoriaId ->
+                            val s = homeViewModel.state.value
+                            root.navegarA(
+                                RootComponent.Config.CategoriaGastos(
+                                    anio        = s.anioActual,
+                                    mes         = s.mesActual,
+                                    categoriaId = categoriaId
+                                )
+                            )
+                        },
                         onNavegarAjustes = { root.navegarA(RootComponent.Config.Ajustes) },
                         onVerDetalleCuotas  = { root.navegarA(RootComponent.Config.DetalleCuotas(it)) },
                         onEditarGasto       = { root.navegarA(RootComponent.Config.EditarGasto(it))   }
@@ -75,7 +89,10 @@ fun App(root: RootComponent) {
                     EstadisticasScreen(
                         onVolver          = { root.volver() },
                         onVerDetalleCuota = { root.navegarA(RootComponent.Config.DetalleCuotas(it)) },
-                        onVerCategorias   = { root.navegarA(RootComponent.Config.CategoriaDetalle) },
+                        onVerCategorias   = {
+                            val hoy = LocalDate.now()
+                            root.navegarA(RootComponent.Config.CategoriaDetalle(hoy.year, hoy.monthValue))
+                        },
                         onVerTodasCuotas  = { root.navegarA(RootComponent.Config.CuotasMes) }
                     )
 
@@ -86,7 +103,30 @@ fun App(root: RootComponent) {
                     )
 
                 is RootComponent.Child.CategoriaDetalle ->
-                    CategoriaDetalleScreen(onVolver = { root.volver() })
+                    CategoriaDetalleScreen(
+                        anio             = instance.anio,
+                        mes              = instance.mes,
+                        onVolver         = { root.volver() },
+                        onCategoriaClick = { categoriaId ->
+                            root.navegarA(
+                                RootComponent.Config.CategoriaGastos(
+                                    anio        = instance.anio,
+                                    mes         = instance.mes,
+                                    categoriaId = categoriaId
+                                )
+                            )
+                        }
+                    )
+
+                is RootComponent.Child.CategoriaGastos ->
+                    GastosCategoriaScreen(
+                        anio              = instance.anio,
+                        mes               = instance.mes,
+                        categoriaId       = instance.categoriaId,
+                        onVolver          = { root.volver() },
+                        onVerDetalleCuota = { root.navegarA(RootComponent.Config.DetalleCuotas(it)) },
+                        onEditarGasto     = { root.navegarA(RootComponent.Config.EditarGasto(it)) }
+                    )
 
                 is RootComponent.Child.MisCategorias ->
                     MisCategoriasScreen(onVolver = { root.volver() })
@@ -100,7 +140,8 @@ fun App(root: RootComponent) {
                 is RootComponent.Child.DetalleCuotas ->
                     DetalleCuotasScreen(
                         gastoId  = instance.gastoId,
-                        onVolver = { root.volver() }
+                        onVolver = { root.volver() },
+                        onEditar = { root.navegarA(RootComponent.Config.EditarGasto(it)) }
                     )
 
                 is RootComponent.Child.EditarGasto ->
